@@ -12,6 +12,7 @@ Small scripts, one per common task. Each one is a complete `index.ts` you can re
 | [transform-to-facturx](transform-to-facturx/index.ts) | Turn an ordinary PDF invoice into a Factur-X invoice. AI reads the PDF, so a person checks the result. |
 | [parse-pdf-invoice](parse-pdf-invoice/index.ts) | Read an ordinary PDF invoice, typed, scanned or photographed, into the invoice model with AI, and see how sure the read was per area. |
 | [extract-json-and-attachments](extract-json-and-attachments/index.ts) | Read a received Factur-X invoice as a typed `InvoiceDocument` and save its embedded attachments as a ZIP. |
+| [detect-file-type](detect-file-type/index.ts) | Tell what a received file is with `extractMeta` (a Factur-X PDF, a CII or UBL e-invoice, or another file) and validate a Factur-X PDF with `validateFacturX`. |
 
 ## Run an example
 
@@ -30,4 +31,4 @@ The examples use the library source in this repository: inside the repository, `
 npm install @invoicexml/facturx
 ```
 
-Get an API key with the **30-day free trial: 100 credits, no credit card required** at [www.invoicexml.com/account/signup](https://www.invoicexml.com/account/signup). The calls use credits from your account, so run the examples with test data.
+Get an API key with a **free trial, no credit card required** at [www.invoicexml.com/account/signup](https://www.invoicexml.com/account/signup). The calls use credits from your account, so run the examples with test data.

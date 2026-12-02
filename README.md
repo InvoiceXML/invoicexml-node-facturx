@@ -30,7 +30,7 @@ const invoice: InvoiceDocument = {
 await writeFile("facture.pdf", await client.createFacturX(invoice, { language: "FR" }));
 ```
 
-You send net prices, quantities and VAT rates. The API computes the totals and the VAT breakdown, builds the CII XML, embeds it as `factur-x.xml` in a PDF/A-3 and validates the result against the official rules before returning it. Get an API key with the [30-day free trial](https://www.invoicexml.com/account/signup): 100 credits, no credit card.
+You send net prices, quantities and VAT rates. The API computes the totals and the VAT breakdown, builds the CII XML, embeds it as `factur-x.xml` in a PDF/A-3 and validates the result against the official rules before returning it. Get an API key with a [free trial](https://www.invoicexml.com/account/signup), no credit card needed.
 
 ## Why InvoiceXML
 
@@ -61,6 +61,7 @@ You send net prices, quantities and VAT rates. The API computes the totals and t
 | `transformToFacturX(pdf, options?)` | `POST /v1/transform/to/facturx` | Factur-X PDF/A-3 as `Uint8Array`, to be checked by a person |
 | `extractJson(file)` | `POST /v1/extract/json` | `{ invoice }`, ready to pass back to `createFacturX` |
 | `extractAttachments(file)` | `POST /v1/extract/attachments` | Supporting documents as a ZIP `Uint8Array` |
+| `extractMeta(file)` | `POST /v1/extract/meta` | `ExtractMetaResponse`: what the file is and which validation to call next |
 | `parseJson(pdf)` | `POST /v1/parse/json` | `ParsedInvoice`: `{ invoice, confidence?, language? }`, to be checked by a person |
 
 Files can be a `Buffer`, `Uint8Array`, `ArrayBuffer`, `Blob` or `File`, or the XML as a string. PDF and XML are detected from the content.
@@ -198,6 +199,16 @@ Every route has a reference page, for example [Factur-X to UBL](https://www.invo
 
 It accepts `language` (`"EN"`, `"DE"`, `"FR"` or `"auto"`, the default), `preserveOriginalPdf`, `includeAdvancedProperties` (on by default, so the data read can be checked on the pages) and `validationLanguage`. A 429 on this method is not retried automatically, so wait for `Retry-After` before calling again if you want to retry. See the [reference](https://www.invoicexml.com/docs/api/transform/to/facturx).
 
+### Tell what a file is
+
+`extractMeta(file)` tells what any file is, for example an attachment from an inbound mailbox: `type` is `"hybrid-pdf"` (a Factur-X or ZUGFeRD PDF), `"xml"` (a CII or UBL e-invoice), `"pdf"` or `"other"`. For an e-invoice it adds the `syntax`, the declared `profile` and `customizationId`, `validateWith`, the validation endpoint to call next, and `hasAttachments`, true when `extractAttachments` has documents to return. A `"hybrid-pdf"` can go straight to `validateFacturX`. See the [reference](https://www.invoicexml.com/docs/api/extract/meta).
+
+```ts
+const file = await readFile("piece-jointe.pdf");
+const meta = await client.extractMeta(file);
+if (meta.type === "hybrid-pdf") console.log((await client.validateFacturX(file)).valid);
+```
+
 ### Read a PDF invoice with AI
 
 `parseJson(pdf)` reads any PDF invoice, typed, scanned or photographed, into the invoice object, with a `confidence` score from 0 to 1 and the invoice's `language` (any language, so not always a valid `language` option of the other methods). AI reads the PDF, so a person must check the data before it is used; XML embedded in the PDF is ignored, use `extractJson` for that. A 429 on this method is not retried automatically. See the [reference](https://www.invoicexml.com/docs/api/parse/json).
@@ -240,7 +251,7 @@ Keep the API key on the server. Never call the API from browser code, where the 
 
 ## Examples
 
-The [examples](examples) folder holds small scripts that each show one common task from start to finish: creating a Factur-X invoice with your own PDF, creating a CII XML and embedding it, validating, rendering, converting, transforming a PDF invoice, reading a PDF invoice with AI and reading e-invoices. See the [examples overview](examples/README.md) for the list and how to run them.
+The [examples](examples) folder holds small scripts that each show one common task from start to finish: creating a Factur-X invoice with your own PDF, creating a CII XML and embedding it, validating, rendering, converting, transforming a PDF invoice, reading a PDF invoice with AI, reading e-invoices and telling what a received file is. See the [examples overview](examples/README.md) for the list and how to run them.
 
 ## Links
 

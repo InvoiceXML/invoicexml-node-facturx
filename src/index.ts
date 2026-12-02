@@ -10,6 +10,7 @@ export type {
   EmailSendResult,
   EmbedOptions,
   ExtractJsonResult,
+  ExtractMetaResponse,
   FacturXOptions,
   FileInput,
   Finding,

@@ -48,8 +48,8 @@ export class FacturXClient {
   }
 
   /**
-   * Creates a plain UN/CEFACT CII XML invoice with the EN 16931 guideline ID, ready
-   * to pass to `embedFacturX` together with your own PDF. Throws an `InvoiceXmlError`
+   * Creates a UN/CEFACT CII XML invoice, validated against the schema in `options.schema`
+   * (see `CiiSchema`). Throws an `InvoiceXmlError`
    * with the violated rules in `errors` when the invoice would not be compliant.
    */
   async createCii(invoice: InvoiceDocument, options?: CiiOptions): Promise<string> {

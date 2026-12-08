@@ -4,6 +4,7 @@ export { InvoiceXmlError, TooManyRequestsError } from "./errors.js";
 export { FacturXProfiles, type FacturXProfile } from "./profiles.js";
 export type {
   CiiOptions,
+  CiiSchema,
   ConvertOptions,
   ConvertToPdfOptions,
   EmailMessage,

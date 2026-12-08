@@ -45,7 +45,7 @@ You send net prices, quantities and VAT rates. The API computes the totals and t
 | Method | Endpoint | Returns |
 | --- | --- | --- |
 | `createFacturX(invoice, options?)` | `POST /v1/create/facturx` | Factur-X PDF/A-3 as `Uint8Array` |
-| `createCii(invoice, { language?, rules? })` | `POST /v1/create/cii` | CII XML as `string`, ready for `embedFacturX` |
+| `createCii(invoice, { schema?, language?, rules? })` | `POST /v1/create/cii` | CII XML as `string`, ready for `embedFacturX` |
 | `createUbl(invoice, { profile?, language?, rules? })` | `POST /v1/create/ubl` | UBL XML as `string` |
 | `validateFacturX(pdf, { rules? })` | `POST /v1/validate/facturx` | `ValidationResult` |
 | `validateFacturXReport(pdf, { rules?, validationLanguage? })` | `POST /v1/validate/facturx/report` | `ValidationReport`: the PDF report in `file`, the verdict in `valid` |
@@ -74,10 +74,10 @@ The `InvoiceDocument` type is generated from the [OpenAPI schema](https://api.in
 
 ### Your own PDF layout
 
-To keep the PDF your own system already produces, create the CII XML from the invoice and embed it into that PDF. `createCii` accepts `language` and `rules`, and its XML goes straight into `embedFacturX`. See the [reference](https://www.invoicexml.com/docs/api/create/cii).
+To keep the PDF your own system already produces, create the CII XML from the invoice and embed it into that PDF. `createCii` accepts `schema`, `language` and `rules`. `schema` is the schema the produced CII is validated against. `"d16b"` (the default) uses the generic UN/CEFACT CII D16B schema. `"zugferd"` or `"facturx"` uses the ZUGFeRD / Factur-X schema of the profile declared in `specificationId`, as the ZUGFeRD and Factur-X create endpoints do. See the [reference](https://www.invoicexml.com/docs/api/create/cii).
 
 ```ts
-const xml = await client.createCii(invoice, { language: "FR" });
+const xml = await client.createCii(invoice, { schema: "facturx", language: "FR" });
 await writeFile("facture.pdf", await client.embedFacturX(await readFile("ma-facture.pdf"), xml));
 ```
 

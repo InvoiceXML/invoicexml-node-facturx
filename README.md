@@ -24,7 +24,7 @@ const invoice: InvoiceDocument = {
   invoiceNumber: "FA-2026-0042", issueDate: "2026-09-01", currency: "EUR",
   seller: { name: "Atelier Numerique SARL", vatIdentifier: "FR32123456789", legalRegistration: { identifier: "123456789", schemeId: "0002" }, postalAddress: { line1: "18 Rue de la Republique", city: "Lyon", postCode: "69002", country: "FR" } },
   buyer: { name: "Librairie Grand Siecle SAS", postalAddress: { line1: "5 Boulevard Saint-Germain", city: "Paris", postCode: "75005", country: "FR" } },
-  paymentDetails: { paymentAccountIdentifier: "FR7630006000011234567890189" },
+  paymentDetails: { paymentAccounts: [{ paymentAccountIdentifier: "FR7630006000011234567890189" }] },
   lines: [{ quantity: 12, item: { name: "Maintenance applicative" }, priceDetails: { netPrice: 180 }, vatInformation: { rate: 20 } }],
 };
 await writeFile("facture.pdf", await client.createFacturX(invoice, { language: "FR" }));
@@ -67,6 +67,8 @@ You send net prices, quantities and VAT rates. The API computes the totals and t
 Files can be a `Buffer`, `Uint8Array`, `ArrayBuffer`, `Blob` or `File`, or the XML as a string. PDF and XML are detected from the content.
 
 The `InvoiceDocument` type is generated from the [OpenAPI schema](https://api.invoicexml.com/v1/openapi), so your editor completes every EN 16931 field. Browse the schema in the [API explorer](https://api.invoicexml.com/v1/scalar/).
+
+Bank accounts for payment go in `paymentDetails.paymentAccounts`, one `PaymentAccount` each. List several and the first one is the main account, the one the payment QR code points at.
 
 ### Create options
 

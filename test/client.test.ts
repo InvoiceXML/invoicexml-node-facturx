@@ -9,6 +9,7 @@ import {
   type EmailMessage,
   type EmbedOptions,
   type InvoiceDocument,
+  type PaymentAccount,
 } from "../src/index.js";
 
 const invoice: InvoiceDocument = {
@@ -25,7 +26,7 @@ const invoice: InvoiceDocument = {
     name: "Librairie Grand Siecle SAS",
     postalAddress: { line1: "5 Boulevard Saint-Germain", city: "Paris", postCode: "75005", country: "FR" },
   },
-  paymentDetails: { paymentAccountIdentifier: "FR7630006000011234567890189" },
+  paymentDetails: { paymentAccounts: [{ paymentAccountIdentifier: "FR7630006000011234567890189" }] },
   lines: [
     { quantity: 12, item: { name: "Maintenance applicative" }, priceDetails: { netPrice: 180 }, vatInformation: { rate: 20 } },
   ],
@@ -139,6 +140,61 @@ describe("createFacturX", () => {
     expect(e.status).toBe(502);
     expect(e.detail).toBe("upstream unavailable");
     expect(e.errors).toEqual([]);
+  });
+});
+
+describe("payment accounts", () => {
+  const sentPaymentDetails = (call: Call) => JSON.parse(call.init.body as string).invoice.paymentDetails;
+  const accounts: PaymentAccount[] = [
+    { paymentAccountIdentifier: "FR7630006000011234567890189", paymentAccountName: "Atelier Numerique SARL", bic: "BNPAFRPP" },
+    { paymentAccountIdentifier: "FR7610107001011234567890129", bic: "BREDFRPP" },
+  ];
+
+  it("sends the account list as given", async () => {
+    const { fetch, calls } = mockFetch(new Response(PDF));
+    await client(fetch).createFacturX({ ...invoice, paymentDetails: { paymentMeansCode: "58", paymentAccounts: accounts } });
+    expect(sentPaymentDetails(calls[0]!)).toEqual({ paymentMeansCode: "58", paymentAccounts: accounts });
+  });
+
+  it("moves the deprecated fields into a new first entry and leaves the caller's invoice unchanged", async () => {
+    const { fetch, calls } = mockFetch(new Response(PDF));
+    const paymentDetails = { paymentMeansCode: "58", paymentAccountIdentifier: "FR7630006000011234567890189", paymentAccountName: "Atelier Numerique SARL", bic: "BNPAFRPP" };
+    await client(fetch).createFacturX({ ...invoice, paymentDetails });
+
+    // toEqual fails on extra keys, so this also proves the deprecated keys are not sent.
+    expect(sentPaymentDetails(calls[0]!)).toEqual({ paymentMeansCode: "58", paymentAccounts: [accounts[0]] });
+    expect(paymentDetails.paymentAccountIdentifier).toBe("FR7630006000011234567890189");
+    expect(paymentDetails).not.toHaveProperty("paymentAccounts");
+  });
+
+  it("lets a set deprecated field win over the first entry and keeps the other entries", async () => {
+    const { fetch, calls } = mockFetch(new Response(PDF));
+    await client(fetch).createFacturX({ ...invoice, paymentDetails: { paymentAccounts: accounts, bic: "AGRIFRPP", paymentAccountName: null } });
+    expect(sentPaymentDetails(calls[0]!)).toEqual({ paymentAccounts: [{ ...accounts[0], bic: "AGRIFRPP" }, accounts[1]] });
+    expect(accounts[0]!.bic).toBe("BNPAFRPP");
+  });
+
+  it("creates no account from deprecated fields that are null", async () => {
+    const { fetch, calls } = mockFetch(new Response(PDF));
+    await client(fetch).createFacturX({ ...invoice, paymentDetails: { paymentMeansCode: "30", paymentAccountIdentifier: null, bic: null } });
+    expect(sentPaymentDetails(calls[0]!)).toEqual({ paymentMeansCode: "30" });
+  });
+
+  it("moves the deprecated fields on every method that sends an invoice", async () => {
+    const { fetch, calls } = mockFetch(new Response(XML), new Response(XML), jsonResponse({ status: "accepted", messageId: "msg-1" }));
+    const legacy = { ...invoice, paymentDetails: { paymentAccountIdentifier: "FR7630006000011234567890189" } };
+    await client(fetch).createCii(legacy);
+    await client(fetch).createUbl(legacy);
+    await client(fetch).emailFacturX(legacy, { from: "factures@atelier-numerique.example", to: "compta@grand-siecle.example" });
+    for (const call of calls) {
+      expect(sentPaymentDetails(call)).toEqual({ paymentAccounts: [{ paymentAccountIdentifier: "FR7630006000011234567890189" }] });
+    }
+  });
+
+  it("reads the account list from a response", async () => {
+    const { fetch } = mockFetch(jsonResponse({ invoice: { ...invoice, paymentDetails: { paymentAccounts: accounts } } }));
+    const extracted = await client(fetch).extractJson(PDF);
+    expect(extracted.invoice.paymentDetails?.paymentAccounts).toEqual(accounts);
   });
 });
 

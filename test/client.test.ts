@@ -330,6 +330,32 @@ describe("uploads", () => {
     expect(form(calls[0]!).getAll("rules")).toEqual(["br-fr"]);
   });
 
+  it("returns the PDF/A-3 verdict of the file and the rules it breaks", async () => {
+    const pdfaFinding = {
+      rule: "PDFA-6.3.2-2",
+      layer: "pdfa",
+      line: null,
+      message: "If present, the F key's Print flag bit shall be set to 1 and its Hidden, Invisible, ToggleNoView, and NoView flag bits shall be set to 0",
+      fields: [],
+      raw: "[PDFA-6.3.2-2] PDFA: ISO 19005-3:2012, clause 6.3.2, test 2, 1 failed check",
+    };
+    const failed = {
+      ...verdict,
+      valid: false,
+      detail: "The embedded XML is valid, but the PDF is not a valid PDF/A-3 document.",
+      data: { ...verdict.data, pdfaValid: false },
+      errors: [pdfaFinding],
+    };
+    const { fetch } = mockFetch(jsonResponse(failed));
+    const result = await client(fetch).validateFacturX(PDF);
+
+    expect(result.valid).toBe(false);
+    expect(result.data.pdfaValid).toBe(false);
+    expect(result.data.schematronValid).toBe(true);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]).toMatchObject({ rule: "PDFA-6.3.2-2", layer: "pdfa" });
+  });
+
   it("embeds with pdf and xml parts, skipValidation and rules", async () => {
     const { fetch, calls } = mockFetch(new Response(PDF), new Response(PDF));
     await client(fetch).embedFacturX(PDF, Buffer.from(XML), { skipValidation: true });
